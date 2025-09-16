@@ -1,0 +1,288 @@
+# Recreate the two HTML files for download
+basic_html = """<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pre-Market Dashboard (Basic)</title>
+  <style>
+    body { font-family: Arial, sans-serif; background:#f9f9f9; margin:0; padding:0; }
+    h1 { text-align:center; padding:20px; }
+    .controls { text-align:center; margin-bottom:20px; }
+    button { background:#222; color:#fff; border:none; padding:10px 15px; border-radius:6px; cursor:pointer; margin:5px; }
+    button:hover { background:#444; }
+    .grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:20px; padding:20px; }
+    .card { background:#fff; border:1px solid #ddd; border-radius:12px; box-shadow:0 2px 4px rgba(0,0,0,0.1); overflow:hidden; }
+    .card h2 { margin:0; padding:12px; background:#222; color:#fff; font-size:16px; }
+    .card iframe { width:100%; height:500px; border:none; }
+    .note { padding:15px; font-size:14px; color:#444; }
+    @media (max-width: 1000px) { .grid { grid-template-columns:1fr; } }
+  </style>
+  <script>
+    let refreshInterval;
+
+    function loadWebull(type) {
+      const frame = document.getElementById('webullFrame');
+      if(type==='gainers') frame.src = 'https://www.webull.com/quote/us/gainers';
+      if(type==='losers') frame.src = 'https://www.webull.com/quote/us/losers';
+      if(type==='active') frame.src = 'https://www.webull.com/quote/us/active';
+    }
+
+    function refreshAll() {
+      try { document.getElementById('nasdaqFrame').contentWindow.location.reload(); } catch(e){}
+      try { document.getElementById('webullFrame').contentWindow.location.reload(); } catch(e){}
+      try { document.getElementById('cnbcFrame').contentWindow.location.reload(); } catch(e){}
+    }
+
+    function startAutoRefresh() {
+      stopAutoRefresh();
+      refreshInterval = setInterval(refreshAll, 120000); // 2 minutes
+      alert('Auto refresh set for every 2 minutes');
+      refreshAll();
+    }
+
+    function stopAutoRefresh() {
+      if(refreshInterval) clearInterval(refreshInterval);
+    }
+  </script>
+</head>
+<body>
+  <h1>📊 Pre-Market Dashboard (Nasdaq + Webull)</h1>
+
+  <div class="controls">
+    <button onclick="loadWebull('gainers')">Show Webull Gainers</button>
+    <button onclick="loadWebull('losers')">Show Webull Losers</button>
+    <button onclick="loadWebull('active')">Show Webull Most Active</button>
+    <button onclick="startAutoRefresh()">Start 2-min Refresh</button>
+    <button onclick="stopAutoRefresh()">Stop Refresh</button>
+    <button onclick="refreshAll()">Refresh Now</button>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Nasdaq — Official Pre-Market Screener</h2>
+      <iframe id="nasdaqFrame" src="https://www.nasdaq.com/market-activity/stocks/screener"></iframe>
+    </div>
+    <div class="card">
+      <h2>Webull — Movers</h2>
+      <iframe id="webullFrame" src="https://www.webull.com/quote/us/gainers"></iframe>
+    </div>
+    <div class="card">
+      <h2>CNBC — US Futures Snapshot</h2>
+      <iframe id="cnbcFrame" src="https://www.cnbc.com/pre-markets/"></iframe>
+    </div>
+  </div>
+
+  <div class="card" style="margin:20px;">
+    <h2>Notes</h2>
+    <div class="note">
+      <ul>
+        <li>US Pre-market session: 4:00–9:30 AM ET (≈ 12:00–17:30 Gulf Standard Time).</li>
+        <li>US After-hours session: 4:00–8:00 PM ET (≈ 00:00–04:00 GST).</li>
+        <li>Use the buttons above to toggle Webull lists and control refreshing.</li>
+      </ul>
+    </div>
+  </div>
+</body>
+</html>
+"""
+
+agent_html = """<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pre-Market Dashboard (Agent Mode ≥±2%)</title>
+  <style>
+    :root { --bg:#f6f7f9; --card:#fff; --border:#e3e6ea; --text:#222; --muted:#556; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+    header { display:flex; gap:12px; align-items:center; justify-content:space-between; padding:14px 18px; position:sticky; top:0; background:rgba(246,247,249,.95); border-bottom:1px solid var(--border); z-index:10; }
+    h1 { font-size:18px; margin:0; }
+    .controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    .btn { display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border:1px solid var(--border); background:#111; color:#fff; border-radius:10px; cursor:pointer; font-size:14px; }
+    .btn.outline { background:#fff; color:#111; }
+    .grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:18px; padding:18px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; box-shadow:0 2px 6px rgba(0,0,0,.05); overflow:hidden; }
+    .card h2 { margin:0; padding:10px 12px; background:#111; color:#fff; font-size:15px; display:flex; align-items:center; justify-content:space-between; }
+    .card iframe { width:100%; height:520px; border:0; }
+    .pad { padding:12px; }
+    .muted { color:#667085; font-size:12px; }
+    .rows { display:grid; gap:6px; }
+    .row { display:flex; align-items:center; justify-content:space-between; padding:6px 8px; border:1px solid var(--border); border-radius:10px; }
+    .row .sym { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .gain { color:#0a7a36; }
+    .loss { color:#b42318; }
+    .inputs { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    input[type="text"], input[type="number"], input[type="password"] { padding:8px 10px; border:1px solid var(--border); border-radius:10px; font-size:14px; }
+    .pill { padding:3px 8px; border:1px solid var(--border); border-radius:999px; font-size:12px; background:#fff; }
+    @media (max-width: 1100px) { .grid { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Pre-Market Dashboard — Agent Mode (≥±2%)</h1>
+    <div class="controls">
+      <button class="btn" id="btn-refresh-now">Refresh Now</button>
+      <button class="btn outline" id="btn-autorefresh">Auto-Refresh: OFF (2 min)</button>
+      <span class="pill" id="last-refresh">Last refresh: —</span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Nasdaq — Official Pre-Market Screener</h2>
+      <iframe id="nasdaq" src="https://www.nasdaq.com/market-activity/stocks/screener"></iframe>
+      <div class="pad muted">Source: nasdaq.com</div>
+    </div>
+
+    <div class="card">
+      <h2>
+        Webull — Pre-Market Movers
+        <span>
+          <button class="btn outline" id="wb-gainers">Gainers</button>
+          <button class="btn outline" id="wb-losers">Losers</button>
+          <button class="btn outline" id="wb-active">Most Active</button>
+        </span>
+      </h2>
+      <iframe id="webull" src="https://www.webull.com/quote/us/gainers"></iframe>
+      <div class="pad muted">Switch the buttons above to change Webull tab.</div>
+    </div>
+
+    <div class="card">
+      <h2>CNBC — US Futures Snapshot</h2>
+      <iframe id="cnbc" src="https://www.cnbc.com/pre-markets/"></iframe>
+      <div class="pad muted">Quick market sentiment before the open.</div>
+    </div>
+  </div>
+
+  <div class="grid" style="grid-template-columns:1fr;">
+    <div class="card">
+      <h2>Agent — Watchlist Gainers ≥ +2% & Losers ≤ −2%</h2>
+      <div class="pad">
+        <div class="inputs" style="margin-bottom:10px;">
+          <input id="api-key" type="password" placeholder="Finnhub API Key (optional)" style="min-width:280px;"/>
+          <input id="symbols" type="text" placeholder="Watchlist: AAPL, MSFT, NVDA, TSLA, AMZN" style="min-width:360px;"/>
+          <input id="interval" type="number" value="120" min="15" step="5" title="Seconds"/>
+          <button class="btn" id="run-agent">Run / Refresh</button>
+        </div>
+        <div class="muted">Enter your API key and symbols. This panel fetches quotes and lists <strong>gainers ≥ +2%</strong> and <strong>losers ≤ −2%</strong> from your watchlist.</div>
+        <div class="rows" style="margin-top:12px;">
+          <div>
+            <div class="muted" style="margin-bottom:6px;">Gainers ≥ +2%</div>
+            <div id="gainers" class="rows"></div>
+          </div>
+          <div style="margin-top:12px;">
+            <div class="muted" style="margin-bottom:6px;">Losers ≤ −2%</div>
+            <div id="losers" class="rows"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ====== IFRAME CONTROLS ======
+    const nasdaq = document.getElementById('nasdaq');
+    const webull = document.getElementById('webull');
+    const cnbc = document.getElementById('cnbc');
+    const lastRefresh = document.getElementById('last-refresh');
+
+    function refreshAll() {
+      try { nasdaq.contentWindow.location.reload(); } catch (e) {}
+      try { webull.contentWindow.location.reload(); } catch (e) {}
+      try { cnbc.contentWindow.location.reload(); } catch (e) {}
+      lastRefresh.textContent = 'Last refresh: ' + new Date().toLocaleTimeString();
+    }
+
+    document.getElementById('btn-refresh-now').addEventListener('click', refreshAll);
+
+    let autoTimer = null;
+    let autoOn = false;
+    const autoBtn = document.getElementById('btn-autorefresh');
+    function toggleAuto() {
+      autoOn = !autoOn;
+      if (autoOn) {
+        autoBtn.textContent = 'Auto-Refresh: ON (2 min)';
+        autoTimer = setInterval(refreshAll, 120000); // 2 minutes
+        refreshAll();
+      } else {
+        autoBtn.textContent = 'Auto-Refresh: OFF (2 min)';
+        if (autoTimer) clearInterval(autoTimer);
+      }
+    }
+    autoBtn.addEventListener('click', toggleAuto);
+
+    document.getElementById('wb-gainers').addEventListener('click', () => {
+      webull.src = 'https://www.webull.com/quote/us/gainers';
+    });
+    document.getElementById('wb-losers').addEventListener('click', () => {
+      webull.src = 'https://www.webull.com/quote/us/losers';
+    });
+    document.getElementById('wb-active').addEventListener('click', () => {
+      webull.src = 'https://www.webull.com/quote/us/active';
+    });
+
+    // ====== AGENT PANEL (≥ ±2%) — OPTIONAL VIA FINNHUB ======
+    async function fetchFinnhubQuote(symbol, key){
+      const url = `https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(symbol)}&token=${key}`;
+      const res = await fetch(url);
+      if(!res.ok) throw new Error('Finnhub error for ' + symbol);
+      const d = await res.json();
+      return { symbol, price:d.c, change:d.d, percent:d.dp };
+    }
+
+    async function runAgentOnce(){
+      const key = document.getElementById('api-key').value.trim();
+      const syms = document.getElementById('symbols').value.trim();
+      const gainersBox = document.getElementById('gainers');
+      const losersBox = document.getElementById('losers');
+      gainersBox.innerHTML = '';
+      losersBox.innerHTML = '';
+      if(!key || !syms){
+        const msg = document.createElement('div');
+        msg.className = 'muted';
+        msg.textContent = 'Enter API key and symbols to fetch filtered movers.';
+        gainersBox.appendChild(msg.cloneNode(true));
+        losersBox.appendChild(msg);
+        return;
+      }
+      const symbols = syms.split(/[\\s,]+/).map(s=>s.trim().toUpperCase()).filter(Boolean);
+      const results = await Promise.allSettled(symbols.map(s=>fetchFinnhubQuote(s, key)));
+      const ok = results.filter(r=>r.status==='fulfilled').map(r=>r.value);
+      const ups = ok.filter(x=>x.percent >= 2).sort((a,b)=>b.percent-a.percent);
+      const downs = ok.filter(x=>x.percent <= -2).sort((a,b)=>a.percent-b.percent);
+      function row(text, cls){ const el = document.createElement('div'); el.className = 'row ' + (cls||''); el.innerHTML = text; return el; }
+      ups.forEach(x=>{
+        const el = row(`<span class="sym">${x.symbol}</span><span class="gain">+${x.percent.toFixed(2)}%</span><span>${Number(x.price).toFixed(2)}</span>`,'gain');
+        gainersBox.appendChild(el);
+      });
+      downs.forEach(x=>{
+        const el = row(`<span class="sym">${x.symbol}</span><span class="loss">${x.percent.toFixed(2)}%</span><span>${Number(x.price).toFixed(2)}</span>`,'loss');
+        losersBox.appendChild(el);
+      });
+      if(!ups.length) { gainersBox.appendChild(row('No gainers ≥ +2% in watchlist.','muted')); }
+      if(!downs.length) { losersBox.appendChild(row('No losers ≤ −2% in watchlist.','muted')); }
+    }
+
+    let agentTimer = null;
+    document.getElementById('run-agent').addEventListener('click', async ()=>{
+      const seconds = Math.max(15, Number(document.getElementById('interval').value||120));
+      if(agentTimer) clearInterval(agentTimer);
+      await runAgentOnce();
+      agentTimer = setInterval(runAgentOnce, seconds*1000);
+    });
+
+    // Initial timestamp
+    lastRefresh.textContent = 'Last refresh: ' + new Date().toLocaleTimeString();
+  </script>
+</body>
+</html>
+"""
+with open("/mnt/data/premarket_dashboard_basic.html", "w", encoding="utf-8") as f:
+    f.write(basic_html)
+
+with open("/mnt/data/premarket_dashboard_agent.html", "w", encoding="utf-8") as f:
+    f.write(agent_html)
+
+print("Ready")
